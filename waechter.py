@@ -31,7 +31,7 @@ def main():
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
 
     if os.environ.get("TEST") == "1":
-        push(topic, "Bauakten-Waechter Test", "Test: Push kommt an. Tippen oeffnet die Buchungsseite.", "default", "white_check_mark")
+        push(topic, "Bauakten-Waechter Test", "Test: Push kommt an. Tippen oeffnet die Buchungsseite.", "high", "white_check_mark")
         print("Testmeldung gesendet")
         return 0
 
