@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -35,8 +36,23 @@ def main():
         print("Testmeldung gesendet")
         return 0
 
-    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
-    html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+    html = None
+    for versuch in range(3):
+        try:
+            req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
+            html = urllib.request.urlopen(req, timeout=45).read().decode("utf-8", "replace")
+            break
+        except Exception as e:
+            print(f"Versuch {versuch + 1}: {e}")
+            time.sleep(20)
+    if html is None:
+        # Seite nicht erreichbar: still beenden, erst nach mehreren Fehlschlaegen in Folge warnen
+        state["fehler_in_folge"] = state.get("fehler_in_folge", 0) + 1
+        if state["fehler_in_folge"] == 6:
+            push(topic, "Bauakten-Waechter", "Stadt-Seite seit mehreren Laeufen nicht erreichbar.", "default", "warning")
+        STATE.write_text(json.dumps(state, indent=2) + "\n")
+        return 0
+    state["fehler_in_folge"] = 0
     slots = sorted({dt.datetime.fromisoformat(s[:19]) for s in re.findall(r'data-slot-from="([^"]+)"', html)})
 
     if not slots:
